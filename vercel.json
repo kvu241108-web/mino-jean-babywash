@@ -1,6 +1,20 @@
-
 {
   "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/vk-quanjeannam-s38",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/vk-quanjeannam-s38/assets/:path*",
+      "destination": "/assets/:path*"
+    },
+    {
+      "source": "/vk-quanjeannam-s38/:file(styles\\.css|app\\.js|config\\.js)",
+      "destination": "/:file"
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",
@@ -10,16 +24,6 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/vk-s38-quanjeannam",
-      "destination": "/"
-    },
-    {
-      "source": "/vk-s38-quanjeannam/",
-      "destination": "/"
     }
   ]
 }
