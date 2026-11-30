@@ -29,10 +29,10 @@
   };
 
   const COLOR_IMAGES = {
-    "Xanh Sky": { img: "assets/images/xanh-sky.png", slideIndex: 2 },
-    "Xám Khói": { img: "assets/images/xam-khoi.png", slideIndex: 3 },
-    "Xanh Retro": { img: "assets/images/xanh-retro.png", slideIndex: 4 },
-    "Đen Khói": { img: "assets/images/den-khoi.png", slideIndex: 5 }
+    "Xanh Sky": { img: "assets/images/xanh-sky.png", slideIndex: 0 },
+    "Xám Khói": { img: "assets/images/xam-khoi.png", slideIndex: 1 },
+    "Xanh Retro": { img: "assets/images/xanh-retro.png", slideIndex: 2 },
+    "Đen Khói": { img: "assets/images/den-khoi.png", slideIndex: 3 }
   };
 
   const SIZE_HINTS = {
@@ -129,6 +129,8 @@
 
     // Show/hide mix note helper nicely
     document.getElementById("inlineMixWrap").style.display = comboObj.pantsCount > 1 ? "block" : "none";
+    const popupMixWrap = document.getElementById("popupMixWrap");
+    if (popupMixWrap) popupMixWrap.style.display = comboObj.pantsCount > 1 ? "block" : "none";
 
     // Inline summary box
     document.getElementById("inlineSumItem").textContent = `${comboObj.name} • ${state.color} • Size ${state.size}`;
@@ -509,7 +511,8 @@
   });
 
   document.getElementById("btnPopupAddCart").addEventListener("click", () => {
-    addCurrentSelectionToCart("");
+    const note = (document.getElementById("popupMixNote")?.value || "").trim();
+    addCurrentSelectionToCart(note);
     closeOrderPopup();
   });
 
@@ -781,7 +784,10 @@
     }
 
     const comboObj = COMBOS[state.combo];
-    const itemsHtml = `• ${comboObj.name} | Màu: ${state.color} | Size: ${state.size}`;
+    const popupMixNote = (document.getElementById("popupMixNote")?.value || "").trim();
+    const itemsHtml = `• ${comboObj.name} | Màu: ${state.color} | Size: ${state.size}${
+      popupMixNote ? ` (Ghi chú: ${escapeHtml(popupMixNote)})` : ""
+    }`;
     const orderCode = "MN" + Math.floor(100000 + Math.random() * 900000);
     const total = comboObj.price + comboObj.ship;
     const submitBtn = document.getElementById("btnPopupSubmitOrder");
@@ -800,7 +806,7 @@
         subtotal: comboObj.price,
         shipping: comboObj.ship,
         total,
-        note: "",
+        note: popupMixNote,
         source: "Popup đặt hàng"
       },
       itemsHtml,
