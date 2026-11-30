@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/vk-quanjeannam-s38",
-      "destination": "/index.html"
+    "destination": "/"
     },
     {
       "source": "/vk-quanjeannam-s38/assets/:path*",
