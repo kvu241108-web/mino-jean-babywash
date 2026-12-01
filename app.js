@@ -640,6 +640,9 @@
         if (data && data.ok) {
           remoteOrderNumber = data.orderNumber || localCounter;
           syncedToSheet = true;
+        if (typeof fbq === "function") {
+         fbq("track", "Lead");
+      }
           syncedToTelegram = Boolean(data.telegramSent);
         } else {
           syncedToSheet = res.ok;
