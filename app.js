@@ -640,12 +640,10 @@
         if (data && data.ok) {
           remoteOrderNumber = data.orderNumber || localCounter;
           syncedToSheet = true;
-        if (typeof fbq === "function") {
-         fbq("track", "Lead");
-      }
+     
           syncedToTelegram = Boolean(data.telegramSent);
         } else {
-          syncedToSheet = res.ok;
+          syncedToSheet = false;
         }
       } catch {
         // Fallback silently if network blocked
@@ -674,7 +672,9 @@
         // Ignore network errors
       }
     }
-
+    if (syncedToSheet && typeof fbq === "function") {
+    fbq("track", "Lead");
+}
     let syncNote = "";
     if (syncedToSheet && syncedToTelegram) {
       syncNote = "✓ Đã ghi Google Sheet & gửi thông báo Telegram";
