@@ -74,6 +74,7 @@ body {
 .phone-shell {
   width: 100%;
   max-width: var(--phone-width);
+  margin: 0 auto;
   min-height: 100vh;
   background: var(--bg-page);
   position: relative;
