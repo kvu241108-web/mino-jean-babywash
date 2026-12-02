@@ -634,7 +634,7 @@
         const res = await fetch(gasUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(orderPayload)
+          body: JSON.stringify({ ...orderPayload, productCode: "S38" })
         });
         const data = await res.json().catch(() => null);
         if (data && data.ok) {
