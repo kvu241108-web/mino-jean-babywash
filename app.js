@@ -617,6 +617,24 @@
     return count;
   }
 
+  // Ma nguon quang cao: chu cai + chu so (vi du ps100).
+  function getAdSource(search = window.location.search) {
+    const params = new URLSearchParams(search);
+    const valid = (value) => /^[a-zA-Z]+[0-9]+$/.test(value || "");
+    // Uu tien ma gan truc tiep sau dau ?.
+    for (const [key, value] of params) {
+      if (value === "" && valid(key)) return key;
+    }
+    for (const key of ["source", "post", "utm_content", "utm_source"]) {
+      const value = params.get(key);
+      if (valid(value)) return value;
+    }
+    return "Không xác định";
+  }
+
+  // Giu nguon cua lan mo trang trong suot qua trinh dat hang.
+  const adSource = getAdSource();
+
   async function sendOrderToIntegrations(orderPayload) {
     const cfg = window.MINO_ORDER_CONFIG || {};
     const gasUrl = (cfg.GOOGLE_SCRIPT_URL || "").trim();
@@ -634,7 +652,7 @@
         const res = await fetch(gasUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ ...orderPayload, productCode: "S38" })
+          body: JSON.stringify({ ...orderPayload, productCode: "S38", source: adSource })
         });
         const data = await res.json().catch(() => null);
         if (data && data.ok) {
