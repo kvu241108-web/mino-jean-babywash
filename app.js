@@ -55,6 +55,40 @@
     wishlistCount: 962
   };
 
+  // S38 Meta events: isolate tracking failures from ordering.
+  const S38_PIXEL_ID = '2109495603265529';
+  const checkoutTracked = new Set();
+  const purchaseTracked = new Set();
+  function trackS38(eventName, params, eventID) {
+    if (typeof window.fbq !== 'function') return false;
+    try {
+      const args = ['trackSingle', S38_PIXEL_ID, eventName, params];
+      if (eventID) args.push({eventID});
+      window.fbq(...args);
+      return true;
+    } catch { return false; }
+  }
+  function pixelParams(value, count) {
+    return {content_ids:['S38'], content_type:'product', content_name:'Quần Jean Nam Baby Wash', currency:'VND', value, num_items:count};
+  }
+  function trackCheckout(prefix) {
+    if (checkoutTracked.has(prefix)) return;
+    const combo = COMBOS[state.combo];
+    const cart = prefix === 'cart' ? calculateCartTotals() : null;
+    if (cart && !cart.totalPants) return;
+    if (trackS38('InitiateCheckout', pixelParams(cart ? cart.grandTotal : combo.price + combo.ship, cart ? cart.totalPants : combo.pantsCount))) checkoutTracked.add(prefix);
+  }
+  function trackConfirmedOrder(order) {
+    const eventID = 'S38-' + order.orderCode;
+    const key = 'mino_purchase_' + eventID;
+    if (purchaseTracked.has(eventID)) return;
+    try { if (sessionStorage.getItem(key)) return; } catch {}
+    if (trackS38('Purchase', pixelParams(order.total, order.pantsCount), eventID)) {
+      purchaseTracked.add(eventID);
+      try { sessionStorage.setItem(key, '1'); } catch {}
+    }
+  }
+
   // Separate color and size for every pair in the selected bundle.
   const extraPairs = [];
   function selectedPairs() {
@@ -458,6 +492,7 @@
 
     saveCart();
     updateCartBadges();
+    trackS38('AddToCart', pixelParams(comboObj.price, comboObj.pantsCount));
     showToast(`Đã thêm ${comboObj.name} (${state.color} - Size ${state.size}) vào giỏ`);
   }
 
@@ -759,9 +794,10 @@
         // Ignore network errors
       }
     }
-    if (syncedToSheet && typeof fbq === "function") {
-    fbq("track", "Lead");
-}
+    if (syncedToSheet) {
+      trackS38('Lead', {});
+      trackConfirmedOrder(orderPayload);
+    }
     let syncNote = "";
     if (syncedToSheet && syncedToTelegram) {
       syncNote = "✓ Đã ghi Google Sheet & gửi thông báo Telegram";
@@ -824,6 +860,7 @@
       return;
     }
 
+    trackCheckout('inline');
     const comboObj = COMBOS[state.combo];
     const mixNote = document.getElementById("inlineMixNote").value.trim();
     const itemsHtml = `• ${comboObj.name} | ${variantSummary()}${
@@ -873,6 +910,7 @@
       return;
     }
 
+    trackCheckout('popup');
     const comboObj = COMBOS[state.combo];
     const popupMixNote = (document.getElementById("popupMixNote")?.value || "").trim();
     const itemsHtml = `• ${comboObj.name} | ${variantSummary()}${
@@ -924,6 +962,7 @@
       return;
     }
 
+    trackCheckout('cart');
     const totals = calculateCartTotals();
     const itemsHtml = state.cart
       .map(
@@ -1103,6 +1142,13 @@
     setInterval(showNextLiveOrder, 7000);
   }, 1500);
 
+  // Track checkout only when the customer begins entering delivery details.
+  for (const prefix of ['inline','popup','cart']) {
+    for (const field of ['Name','Phone','Address']) {
+      const el = document.getElementById(prefix + field);
+      el.addEventListener('input', () => { if (el.value.trim()) trackCheckout(prefix); });
+    }
+  }
   // Init
   setupBundleControls();
   syncVariantUI(false);

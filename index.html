@@ -21,7 +21,11 @@ s.parentNode.insertBefore(t,s)}
 'https://connect.facebook.net/en_US/fbevents.js');
 
 fbq('init', '2109495603265529');
-fbq('track', 'PageView');
+fbq('trackSingle', '2109495603265529', 'PageView');
+fbq('trackSingle', '2109495603265529', 'ViewContent', {
+  content_ids: ['S38'], content_type: 'product',
+  content_name: 'Quần Jean Nam Baby Wash', value: 275000, currency: 'VND'
+});
 </script>
 
 <noscript>
