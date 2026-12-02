@@ -55,6 +55,78 @@
     wishlistCount: 962
   };
 
+  // Separate color and size for every pair in the selected bundle.
+  const extraPairs = [];
+  function selectedPairs() {
+    const count = COMBOS[state.combo].pantsCount;
+    while (extraPairs.length < count - 1) extraPairs.push({color: state.color, size: state.size});
+    extraPairs.length = count - 1;
+    return [{color: state.color, size: state.size}, ...extraPairs];
+  }
+  function variantSummary() {
+    return selectedPairs().map((p,i) => `Quần ${i+1}: ${p.color} - Size ${p.size}`).join(' | ');
+  }
+  function orderColor() { const p = selectedPairs(); return p.length === 1 ? p[0].color : p.map((v,i)=>`Q${i+1}: ${v.color}`).join(' | '); }
+  function orderSize() { const p = selectedPairs(); return p.length === 1 ? p[0].size : p.map((v,i)=>`Q${i+1}: ${v.size}`).join(' | '); }
+  function ensureNote(prefix, id) {
+    let input = document.getElementById(id);
+    let group = input?.closest('.form-group');
+    if (!input) {
+      group = document.createElement('div'); group.className = 'form-group compact';
+      group.innerHTML = `<label class="form-label" for="${id}">Ghi chú (không bắt buộc)</label><textarea id="${id}" class="form-input form-textarea" rows="2" placeholder="Ví dụ: Giao giờ hành chính"></textarea>`;
+      input = group.querySelector('textarea');
+    }
+    group.style.display = 'block';
+    group.querySelector('label').textContent = 'Ghi chú (không bắt buộc)';
+    input.placeholder = 'Ví dụ: Giao giờ hành chính, gọi trước khi giao';
+    document.getElementById(prefix+'Address').closest('.form-group').after(group);
+  }
+  function setupBundleControls() {
+    ensureNote('inline','inlineMixNote'); ensureNote('popup','popupMixNote'); ensureNote('cart','cartOrderNote');
+    for (const prefix of ['inline','popup']) {
+      const colors = document.getElementById(prefix+'ColorGroup');
+      const sizes = document.getElementById(prefix+'SizeGroup');
+      const holder = document.createElement('div'); holder.id = prefix+'ExtraPairs';
+      sizes.closest('.form-group').after(holder);
+      holder.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-color],button[data-size]');
+        if (!btn) return;
+        const pair = extraPairs[Number(btn.closest('[data-pair]').dataset.pair)];
+        if (!pair) return;
+        if (btn.dataset.color) pair.color = btn.dataset.color;
+        if (btn.dataset.size) pair.size = btn.dataset.size;
+        syncVariantUI(false);
+      });
+      for (let i=0;i<2;i++) {
+        const section = document.createElement('div'); section.dataset.pair = i;
+        section.style.cssText = 'border:1px solid #e4e4e7;border-radius:12px;padding:10px;margin:8px 0 14px';
+        const colorGroup = colors.cloneNode(true), sizeGroup = sizes.cloneNode(true);
+        colorGroup.removeAttribute('id'); sizeGroup.removeAttribute('id');
+        const label = document.createElement('div'); label.className='form-label'; label.textContent=`Quần ${i+2} – Chọn màu`;
+        const sizeLabel = document.createElement('div'); sizeLabel.className='form-label'; sizeLabel.style.marginTop='10px'; sizeLabel.textContent=`Quần ${i+2} – Chọn size`;
+        section.append(label,colorGroup,sizeLabel,sizeGroup); holder.append(section);
+      }
+    }
+  }
+  function syncBundleControls() {
+    const pairs = selectedPairs();
+    for (const prefix of ['inline','popup']) {
+      for (const kind of ['Color','Size']) {
+        const label = document.getElementById(prefix+kind+'Group').closest('.form-group').querySelector('label');
+        const firstText = label.firstChild;
+        if (firstText && firstText.nodeType === 3) firstText.nodeValue = `${prefix==='popup'?(kind==='Color'?'2. ':'3. '):''}${kind==='Color'?'Màu':'Size'} quần${pairs.length>1?' 1':''} `;
+      }
+      document.querySelectorAll('#'+prefix+'ExtraPairs > [data-pair]').forEach((section,i) => {
+        const pair = extraPairs[i]; section.hidden = !pair; section.style.display = pair ? '' : 'none';
+        if (!pair) return;
+        section.querySelectorAll('[data-color],[data-size]').forEach(btn=>{
+          const active = btn.dataset.color ? btn.dataset.color===pair.color : btn.dataset.size===pair.size;
+          btn.classList.toggle('active',active); btn.setAttribute('aria-pressed',String(active));
+        });
+      });
+    }
+  }
+
   function formatVND(amount) {
     return amount.toLocaleString("vi-VN") + "đ";
   }
@@ -127,13 +199,10 @@
     });
     document.getElementById("inlineSizeText").textContent = `Size ${state.size} (${SIZE_HINTS[state.size]})`;
 
-    // Show/hide mix note helper nicely
-    document.getElementById("inlineMixWrap").style.display = comboObj.pantsCount > 1 ? "block" : "none";
-    const popupMixWrap = document.getElementById("popupMixWrap");
-    if (popupMixWrap) popupMixWrap.style.display = comboObj.pantsCount > 1 ? "block" : "none";
+    syncBundleControls();
 
     // Inline summary box
-    document.getElementById("inlineSumItem").textContent = `${comboObj.name} • ${state.color} • Size ${state.size}`;
+    document.getElementById("inlineSumItem").textContent = `${comboObj.name} • ${variantSummary()}`;
     document.getElementById("inlineSumPrice").textContent = formatVND(comboObj.price);
     const inlineShipEl = document.getElementById("inlineSumShip");
     if (comboObj.ship === 0) {
@@ -157,7 +226,7 @@
       popupShipEl.classList.add("paid");
     }
     document.getElementById("popupSelectedMeta").textContent =
-      `Đã chọn: ${comboObj.name} • ${state.color} • Size ${state.size}`;
+      `Đã chọn: ${comboObj.name} • ${variantSummary()}`;
     document.getElementById("popupTotalBtn").textContent = formatVND(totalWithShip);
 
     document.querySelectorAll("#popupComboGroup .p-combo-btn").forEach((btn) => {
@@ -365,8 +434,8 @@
     const existing = state.cart.find(
       (item) =>
         item.comboId === state.combo &&
-        item.color === state.color &&
-        item.size === state.size &&
+        item.color === orderColor() &&
+        item.size === orderSize() &&
         (item.note || "") === cleanNote
     );
 
@@ -374,11 +443,11 @@
       existing.qty += 1;
     } else {
       state.cart.push({
-        id: `${state.combo}-${state.color}-${state.size}-${Date.now()}`,
+        id: `${state.combo}-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
         comboId: state.combo,
         comboName: comboObj.name,
-        color: state.color,
-        size: state.size,
+        color: orderColor(),
+        size: orderSize(),
         unitPrice: comboObj.price,
         pantsCount: comboObj.pantsCount,
         img: COLOR_IMAGES[state.color].img,
@@ -517,8 +586,7 @@
   });
 
   document.getElementById("btnBottomAddCart").addEventListener("click", () => {
-    addCurrentSelectionToCart("");
-    openCartDrawer();
+    openOrderPopup();
   });
 
   // =====================================================
@@ -677,6 +745,7 @@
           `📍 ${orderPayload.address}\n` +
           `👖 ${orderPayload.comboSummary} | ${orderPayload.color} | Size ${orderPayload.size}\n` +
           `📦 SL: ${orderPayload.pantsCount} quần\n` +
+          `📝 Ghi chú: ${orderPayload.note || ""}\n` +
           `💰 Tổng COD: ${formatVND(orderPayload.total)}\n` +
           `📊 Số đơn phiên này: ${localCounter}/${dailyTarget}`;
 
@@ -757,7 +826,7 @@
 
     const comboObj = COMBOS[state.combo];
     const mixNote = document.getElementById("inlineMixNote").value.trim();
-    const itemsHtml = `• ${comboObj.name} | Màu: ${state.color} | Size: ${state.size}${
+    const itemsHtml = `• ${comboObj.name} | ${variantSummary()}${
       mixNote ? ` (Ghi chú: ${escapeHtml(mixNote)})` : ""
     }`;
     const orderCode = "MN" + Math.floor(100000 + Math.random() * 900000);
@@ -771,8 +840,8 @@
         orderCode,
         ...customer,
         comboSummary: comboObj.name,
-        color: state.color,
-        size: state.size,
+        color: orderColor(),
+        size: orderSize(),
         pantsCount: comboObj.pantsCount,
         subtotal: comboObj.price,
         shipping: comboObj.ship,
@@ -806,7 +875,7 @@
 
     const comboObj = COMBOS[state.combo];
     const popupMixNote = (document.getElementById("popupMixNote")?.value || "").trim();
-    const itemsHtml = `• ${comboObj.name} | Màu: ${state.color} | Size: ${state.size}${
+    const itemsHtml = `• ${comboObj.name} | ${variantSummary()}${
       popupMixNote ? ` (Ghi chú: ${escapeHtml(popupMixNote)})` : ""
     }`;
     const orderCode = "MN" + Math.floor(100000 + Math.random() * 900000);
@@ -821,8 +890,8 @@
         orderCode,
         ...customer,
         comboSummary: comboObj.name,
-        color: state.color,
-        size: state.size,
+        color: orderColor(),
+        size: orderSize(),
         pantsCount: comboObj.pantsCount,
         subtotal: comboObj.price,
         shipping: comboObj.ship,
@@ -864,9 +933,9 @@
       .join("<br/>");
 
     const comboSummary = state.cart.map((i) => `${i.qty}x ${i.comboName}`).join(", ");
-    const colorSummary = [...new Set(state.cart.map((i) => i.color))].join(", ");
-    const sizeSummary = [...new Set(state.cart.map((i) => i.size))].join(", ");
-    const notesSummary = state.cart.map((i) => i.note).filter(Boolean).join(" | ");
+    const colorSummary = state.cart.map((i,n) => `Gói ${n+1} (${i.qty}x): ${i.color}`).join("; ");
+    const sizeSummary = state.cart.map((i,n) => `Gói ${n+1} (${i.qty}x): ${i.size}`).join("; ");
+    const notesSummary = [...state.cart.map((i) => i.note), document.getElementById("cartOrderNote").value.trim()].filter(Boolean).join(" | ");
     const orderCode = "MN" + Math.floor(100000 + Math.random() * 900000);
     const checkoutBtn = document.getElementById("btnCartCheckout");
 
@@ -1035,6 +1104,7 @@
   }, 1500);
 
   // Init
+  setupBundleControls();
   syncVariantUI(false);
   updateCartBadges();
 })();
