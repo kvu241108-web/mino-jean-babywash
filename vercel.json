@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/vk-quanjeannam-s38",
-    "destination": "/"
+      "destination": "/"
     },
     {
       "source": "/vk-quanjeannam-s38/assets/:path*",
@@ -13,6 +13,26 @@
     {
       "source": "/vk-quanjeannam-s38/:file(styles\\.css|app\\.js|config\\.js)",
       "destination": "/:file"
+    },
+    {
+      "source": "/vk-aophao-s42",
+      "destination": "https://ao-phao-s42.vercel.app/"
+    },
+    {
+      "source": "/vk-aophao-s42/assets/:path*",
+      "destination": "https://ao-phao-s42.vercel.app/assets/:path*"
+    },
+    {
+      "source": "/vk-aophao-s42/bo-anh-tiktok-shop-ugc/:path*",
+      "destination": "https://ao-phao-s42.vercel.app/bo-anh-tiktok-shop-ugc/:path*"
+    },
+    {
+      "source": "/vk-aophao-s42/ao-phao-ok.mp4",
+      "destination": "https://ao-phao-s42.vercel.app/ao-phao-ok.mp4"
+    },
+    {
+      "source": "/vk-aophao-s42/api/order",
+      "destination": "https://ao-phao-s42.vercel.app/api/order"
     }
   ],
   "headers": [
